@@ -1,21 +1,21 @@
-# CLAUDE - AI-Assisted DDD Aggregate Design (Local Version)
+# CLAUDE - AI-Assisted DDD Aggregate Design
 
-本文件說明如何使用 AI（Claude）配合本地 `.ai` 目錄文件來設計 Domain-Driven Design 的 Aggregate。
+本文件說明如何使用 AI（Claude）配合 MCP Server 來設計 Domain-Driven Design 的 Aggregate。
 
 ---
 
 ## 專案概述
 
-**Aggregate Design 是一個 AI-Assisted Coding 專案**，透過本地文件系統中的設計指南和最佳實踐，協助開發者實作符合 DDD 原則的 Aggregate。
+**Aggregate Design 是一個 AI-Assisted Coding 專案**，透過 MCP (Model Context Protocol) Server 取得設計指南和最佳實踐，協助開發者實作符合 DDD 原則的 Aggregate。
 
 ### 核心流程
 
 ```
-開發者任務 → Claude AI → 讀取 .ai 文件 (檢索 context) → 設計 Aggregate → 實作程式碼
+開發者任務 → Claude AI → MCP Server (檢索 context) → 設計 Aggregate → 實作程式碼
 ```
 
 **關鍵特色**：
-- 📚 **Context-Aware**：透過 `spec/.ai/` 目錄文件獲取相關設計指南
+- 📚 **Context-Aware**：透過 MCP Server 動態檢索相關設計指南
 - 🎯 **支援兩種 Aggregate 模式**：State-based Aggregate 和 Event Sourcing Aggregate
 
 ---
@@ -55,144 +55,104 @@
 
 ---
 
-### Step 2: 讀取相關設計文件
+### Step 2: 向 MCP Server 查詢 Context
 
-**重要**：每次設計 Aggregate 時，都應該先讀取 `spec/.ai/` 目錄下的相關設計指南。
+**重要**：每次設計 Aggregate 時，都應該先向 MCP Server 查詢相關的設計指南。
 
-**文件結構**：
-
-#### 核心設計文件
-- **`spec/.ai/README.md`**：.ai 目錄的總覽和導航
-- **`spec/.ai/AGGREGATE-ROOT-GUIDE.md`**：Aggregate Root 設計完整指南
-- **`spec/.ai/UCONTRACT-GUIDE.md`**：Contract 使用指南
-
-#### Aggregate 設計文件（依設計順序）
-1. **`spec/.ai/aggregate/01-core-concepts.md`**：Aggregate 核心概念
-2. **`spec/.ai/aggregate/02-constructor-design.md`**：建構子設計模式
-3. **`spec/.ai/aggregate/03-command-methods.md`**：命令方法實作
-4. **`spec/.ai/aggregate/04-domain-events.md`**：領域事件設計
-5. **`spec/.ai/aggregate/05-value-objects.md`**：Value Object 設計
-6. **`spec/.ai/aggregate/06-invariants.md`**：不變式實作
-7. **`spec/.ai/aggregate/07-state-vs-eventsourcing.md`**：模式選擇指南
-8. **`spec/.ai/aggregate/08-complete-example.md`**：完整實作範例
-
-#### Contract 設計文件
-1. **`spec/.ai/contract/01-preconditions.md`**：前置條件（require）
-2. **`spec/.ai/contract/02-postconditions.md`**：後置條件（ensure）
-3. **`spec/.ai/contract/03-state-tracking.md`**：狀態追蹤（old()）
-4. **`spec/.ai/contract/04-result-validation.md`**：返回值驗證
-5. **`spec/.ai/contract/05-control-flow.md`**：控制流程驗證
-6. **`spec/.ai/contract/06-invariants.md`**：不變式設計
-
-#### 測試文件
-- **`spec/.ai/testing/aggregate-testing.md`**：Aggregate 測試模式
-- **`spec/.ai/aggregate-test-generation-prompt.md`**：測試生成提示
-
-#### 快速參考
-- **`spec/.ai/quick-reference/state-based-template.md`**：State-based Aggregate 範本
-- **`spec/.ai/quick-reference/es-aggregate-template.md`**：Event Sourcing Aggregate 範本
-
-#### 其他參考文件
-- **`spec/.ai/aggregate-standards.md`**：Aggregate 標準規範
-- **`spec/.ai/best-practices.md`**：最佳實踐
-- **`spec/.ai/anti-patterns.md`**：反模式
-- **`spec/.ai/patterns/design-patterns.md`**：設計模式
-
-**讀取策略**：根據當前設計階段，選擇性讀取相關文件
-
+**查詢策略**：
 ```
-設計建構子 → 讀取 aggregate/02-constructor-design.md + contract/01-preconditions.md
-設計命令方法 → 讀取 aggregate/03-command-methods.md + contract/02-postconditions.md
-設計領域事件 → 讀取 aggregate/04-domain-events.md
-實作不變式 → 讀取 aggregate/06-invariants.md + contract/06-invariants.md
-選擇模式 → 讀取 aggregate/07-state-vs-eventsourcing.md
-撰寫測試 → 讀取 testing/aggregate-testing.md
+查詢內容建議：
+1. "Aggregate constructor design" → 了解建構子設計模式
+2. "Command methods pattern" → 了解命令方法實作
+3. "Domain Events design" → 了解領域事件設計
+4. "Invariants implementation" → 了解不變式實作
+5. "State-based vs Event Sourcing" → 了解模式選擇
 ```
 
-**重要：持續參考文件直到完全理解**
+**參數設定**：
+- **topK = 5**：檢索前 5 個最相關的文檔區塊
+- **threshold**：相似度閾值（建議 0.7+）
 
-如果讀取的文件內容不夠清晰，應該閱讀相關的其他文件，直到完全理解設計原則。
+**重要：迭代查詢直到獲得相關 Context**
+
+如果查詢結果與當下任務不相關，應該調整查詢參數並再次查詢，直到獲得相關的設計 context。
 
 **範例**：
 ```
-❌ 不完整的理解：
-   只讀取 aggregate/03-command-methods.md
-   → 不了解如何使用 Contract 進行驗證
+❌ 不相關的查詢結果：
+   查詢: "AggregateRoot"
+   結果: uContract require() 的使用說明
+   → 結果不符合期望（想了解 AggregateRoot 設計，卻得到 Contract 資訊）
 
-✅ 完整的理解：
-   讀取 aggregate/03-command-methods.md
-   + contract/01-preconditions.md
-   + contract/02-postconditions.md
-   → 完整理解命令方法設計和 Contract 使用
+✅ 調整查詢參數：
+   重新查詢: "AggregateRoot base class design pattern"
+   或: "State-based AggregateRoot implementation"
+   → 持續調整直到獲得相關的 AggregateRoot 設計指南
 ```
+
+**調整查詢的技巧**：
+1. 增加更具體的關鍵字（如 "State-based", "Event Sourcing", "constructor"）
+2. 使用完整的技術術語（如 "sealed interface", "Domain Events"）
+3. 組合多個相關概念（如 "Aggregate invariants implementation"）
+4. 參考「常用 MCP 查詢」表格中的成功案例
 
 ---
 
-### Step 3: 基於文件設計 Aggregate
+### Step 3: 基於 Context 設計 Aggregate
 
-使用 `spec/.ai/` 目錄文件進行設計。
+使用 MCP Server 檢索到的 context 進行設計。
 
 **設計順序**：
 1. 決定 Aggregate 模式（State-based 或 Event Sourcing）
-   - 參考：`aggregate/07-state-vs-eventsourcing.md`
 2. 設計建構子
-   - 參考：`aggregate/02-constructor-design.md`
 3. 設計 Command Methods
-   - 參考：`aggregate/03-command-methods.md`
 4. 定義 Domain Events
-   - 參考：`aggregate/04-domain-events.md`
 5. 實作 Invariants
-   - 參考：`aggregate/06-invariants.md` + `contract/06-invariants.md`
 
-**詳細實作指引**：請持續參考 `spec/.ai/` 目錄文件獲取每個步驟的設計指南
+**詳細實作指引**：請持續查詢 MCP Server 獲取每個步驟的設計指南
 
 ---
 
 ### Step 4: 撰寫測試
 
-基於 `spec/.ai/testing/` 目錄的測試模式進行測試設計。
+基於 MCP Server 檢索到的測試模式進行測試設計。
 
 **測試類型**：狀態轉換、Domain Event 驗證、不變式、軟刪除、序列化測試
 
-**詳細測試指引**：
-- 參考：`testing/aggregate-testing.md`
-- 參考：`aggregate-test-generation-prompt.md`
+**詳細測試指引**：請查詢 MCP Server 獲取測試設計指南
 
 ---
 
-## 設計範例
+## MCP Server 使用範例
 
-### 範例：設計新的 Plan Aggregate
+### 範例：設計新的 Aggregate
 
 ```
 任務：實作 Plan Aggregate
 
-Step 1: 決定模式
-→ 讀取: spec/.ai/aggregate/07-state-vs-eventsourcing.md
-→ 決定: 使用 State-based Aggregate
+Step 1: 查詢 Aggregate 模式選擇
+→ MCP Query: "State-based vs Event Sourcing aggregate design"
+→ TopK: 5
 
-Step 2: 設計建構子
-→ 讀取: spec/.ai/aggregate/02-constructor-design.md
-→ 讀取: spec/.ai/contract/01-preconditions.md
-→ 實作建構子
+Step 2: 查詢 Constructor 設計
+→ MCP Query: "Aggregate constructor design pattern"
+→ TopK: 5
 
-Step 3: 設計 Command Methods
-→ 讀取: spec/.ai/aggregate/03-command-methods.md
-→ 讀取: spec/.ai/contract/02-postconditions.md
-→ 實作命令方法
+Step 3: 查詢 Command Methods
+→ MCP Query: "Command methods require ensure pattern"
+→ TopK: 5
 
-Step 4: 定義 Domain Events
-→ 讀取: spec/.ai/aggregate/04-domain-events.md
-→ 定義 sealed interface 和事件類別
+Step 4: 查詢 Domain Events
+→ MCP Query: "Domain Events sealed interface"
+→ TopK: 5
 
-Step 5: 實作 Invariants
-→ 讀取: spec/.ai/aggregate/06-invariants.md
-→ 讀取: spec/.ai/contract/06-invariants.md
-→ 實作不變式方法
+Step 5: 查詢 Invariants
+→ MCP Query: "invariant implementation"
+→ TopK: 5
 
-Step 6: 撰寫測試
-→ 讀取: spec/.ai/testing/aggregate-testing.md
-→ 撰寫完整測試
+Step 6: 查詢測試模式
+→ MCP Query: "Aggregate testing patterns"
+→ TopK: 5
 ```
 
 ---
@@ -202,46 +162,44 @@ Step 6: 撰寫測試
 在完成 Aggregate 設計後，使用以下清單驗證：
 
 ### 設計階段
-- [ ] 已讀取 `spec/.ai/` 相關文件
+- [ ] 已向 MCP Server 查詢相關 context（topK = 5）
 - [ ] 已選擇合適的模式（State-based vs Event Sourcing）
 - [ ] 已查看 framework-dependencies 確認框架版本
 
 ### 實作階段
-- [ ] 遵循 `spec/.ai/` 目錄文件的實作指南
+- [ ] 遵循 MCP Server 檢索到的實作指南
 - [ ] 確認符合 Contract 設計原則
 - [ ] 查看 `spec/framework-dependencies/` 確認正確使用框架 API
 
 ### 測試階段
-- [ ] 遵循 `spec/.ai/testing/` 目錄的測試模式
+- [ ] 遵循 MCP Server 檢索到的測試模式
 - [ ] 確保測試覆蓋率符合要求
 
 ---
 
 ## 快速參考
 
-### 常用文件對照表
+### 常用 MCP 查詢
 
-| 需求 | 參考文件 |
-|------|---------|
-| 建構子設計 | `aggregate/02-constructor-design.md` |
-| 命令方法 | `aggregate/03-command-methods.md` |
-| 領域事件 | `aggregate/04-domain-events.md` |
-| 不變式 | `aggregate/06-invariants.md` + `contract/06-invariants.md` |
-| 前置條件 | `contract/01-preconditions.md` |
-| 後置條件 | `contract/02-postconditions.md` |
-| 狀態追蹤 | `contract/03-state-tracking.md` |
-| 返回值驗證 | `contract/04-result-validation.md` |
-| 測試模式 | `testing/aggregate-testing.md` |
-| State-based 範本 | `quick-reference/state-based-template.md` |
-| Event Sourcing 範本 | `quick-reference/es-aggregate-template.md` |
+| 需求 | MCP 查詢關鍵字 |
+|------|---------------|
+| 建構子設計 | "aggregate constructor design pattern" |
+| 命令方法 | "command methods require ensure" |
+| 領域事件 | "domain events sealed interface" |
+| 不變式 | "invariant invariantNotNull" |
+| 前置條件 | "require requireNotNull precondition" |
+| 後置條件 | "ensure postcondition old state" |
+| 狀態追蹤 | "old() ensureAssignable state tracking" |
+| 返回值驗證 | "ensureResult ensureImmutableCollection" |
+| 測試模式 | "aggregate testing state transition" |
 
 ---
 
 ## 重要提醒
 
-1. **永遠先讀取文件**：在開始實作前，先閱讀相關的設計指南
-2. **完整閱讀**：不要只讀單一文件，要閱讀相關的所有文件以獲得完整 context
-3. **持續參考**：在實作過程中持續參考文件，確保符合設計原則
+1. **永遠先查詢 MCP Server**：在開始實作前，先檢索相關的設計指南
+2. **TopK = 5**：檢索前 5 個最相關的區塊，提供足夠的 context
+3. **迭代查詢**：如果查詢結果不相關，調整查詢參數重新查詢
 4. **遵循框架規範**：查看 `spec/framework-dependencies/` 確認正確使用框架 API
 5. **完整測試**：確保所有測試類型都覆蓋到
 
