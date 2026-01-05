@@ -1,0 +1,106 @@
+{
+    "command": "LoginFail",
+    "behavior": "Record user login failure",
+    "input": [],
+    "aggregate": "User",
+    "aggregateId": "userId",
+    "method": "loginFail",
+    "domainEvent": "UserEvents.UserLoggedInFail",
+    "methodPreconditions": [],
+    "methodPostconditions": [
+        {
+            "rule": "Domain event verification",
+            "description": "確保 UserLoggedInFail 領域事件正確產生",
+            "validation": "最後一個領域事件必須是 UserLoggedInFail"
+        }
+    ],
+    "domainEvents": [
+        {
+            "name": "UserEvents.UserLoggedInFail",
+            "description": "User login failed",
+            "attributes": [
+                {
+                    "name": "userId",
+                    "type": "String"
+                },
+                {
+                    "name": "id",
+                    "type": "UUID"
+                },
+                {
+                    "name": "occurredOn",
+                    "type": "Instant"
+                },
+                {
+                    "name": "metadata",
+                    "type": "Map<String, String>"
+                }
+            ]
+        }
+    ],
+    "tests": [
+        {
+            "scenario": "Successfully record user login failure",
+            "given": [
+                "一個已註冊的使用者",
+                "使用者登入認證失敗（例如密碼錯誤）"
+            ],
+            "when": [
+                "呼叫 loginFail()"
+            ],
+            "then": [
+                "產生一個 UserLoggedInFail 領域事件",
+                "UserLoggedInFail 事件包含 userId 和失敗時間",
+                "使用者狀態保持不變"
+            ],
+            "testMethod": "record_user_login_failure"
+        },
+        {
+            "scenario": "Can record multiple login failure events",
+            "given": [
+                "一個已註冊的使用者",
+                "使用者已經有歷史登入失敗記錄"
+            ],
+            "when": [
+                "多次呼叫 loginFail()"
+            ],
+            "then": [
+                "每次呼叫都產生一個新的 UserLoggedInFail 領域事件",
+                "每個事件都有不同的 occurredOn 時間戳"
+            ],
+            "testMethod": "record_multiple_login_failure_events",
+            "note": "此操作沒有冪等性，每次呼叫都會產生新的事件。可用於追蹤暴力破解嘗試"
+        },
+        {
+            "scenario": "Can record login failure for deactivated user",
+            "given": [
+                "一個已註冊的使用者",
+                "使用者為停用狀態 (isActivated = false)"
+            ],
+            "when": [
+                "呼叫 loginFail()"
+            ],
+            "then": [
+                "產生一個 UserLoggedInFail 領域事件"
+            ],
+            "testMethod": "record_login_failure_for_deactivated_user",
+            "note": "loginFail 只記錄事件，不檢查使用者狀態。實際的認證檢查應在應用層處理"
+        },
+        {
+            "scenario": "Cannot record login failure for deleted user",
+            "given": [
+                "一個已註冊的使用者",
+                "該使用者已被標記為刪除 (isDeleted = true)"
+            ],
+            "when": [
+                "呼叫 loginFail()"
+            ],
+            "then": [
+                "拋出 ClassInvariantViolationException",
+                "不產生 UserLoggedInFail 事件"
+            ],
+            "testMethod": "login_fail_for_deleted_user_should_violate_invariant",
+            "note": "已刪除的使用者違反 aggregate invariant"
+        }
+    ]
+}

@@ -1,0 +1,321 @@
+{
+    "command": "RegisterUser",
+    "behavior": "Register a new user account",
+    "input": [
+        {
+            "name": "userId",
+            "type": "String",
+            "note": "使用者的唯一識別碼"
+        },
+        {
+            "name": "username",
+            "type": "String",
+            "note": "使用者登入名稱"
+        },
+        {
+            "name": "password",
+            "type": "String",
+            "note": "使用者密碼"
+        },
+        {
+            "name": "email",
+            "type": "String",
+            "note": "使用者電子郵件"
+        },
+        {
+            "name": "nickname",
+            "type": "String",
+            "note": "使用者暱稱/顯示名稱"
+        },
+        {
+            "name": "role",
+            "type": "Role",
+            "note": "使用者角色（Manager 或 User）"
+        },
+        {
+            "name": "isActivated",
+            "type": "boolean",
+            "note": "使用者是否已啟用"
+        }
+    ],
+    "aggregate": "User",
+    "aggregateId": "userId",
+    "method": "User constructor",
+    "domainEvent": "UserEvents.UserRegistered",
+    "domainModelNotes": [
+        "User 是 Aggregate Root",
+        "User 使用建構函數建立新實例"
+    ],
+    "constructorPreconditions": [
+        {
+            "rule": "Required fields validation",
+            "description": "所有必要欄位都必須通過 requireNotNull() 檢查",
+            "fields": [
+                "userId",
+                "username",
+                "password",
+                "email",
+                "nickname",
+                "role"
+            ]
+        }
+    ],
+    "constructorPostconditions": [
+        {
+            "rule": "Field assignment verification",
+            "description": "使用 ensure() 檢查所有欄位都正確設定",
+            "checks": [
+                "User id is set correctly",
+                "Username is set correctly",
+                "Password is set correctly",
+                "Email is set correctly",
+                "Nickname is set correctly",
+                "Role is set correctly",
+                "Activation status is set correctly"
+            ]
+        },
+        {
+            "rule": "Domain event verification",
+            "description": "確保 UserRegistered 領域事件正確產生",
+            "validation": "最後一個領域事件必須是 UserRegistered 且包含正確的 userId, username, password, email, nickname, role, isActivated"
+        }
+    ],
+    "aggregates": [
+        {
+            "name": "User",
+            "description": "使用者聚合根",
+            "attributes": [
+                {
+                    "name": "userId",
+                    "type": "String",
+                    "constraint": "non-null"
+                },
+                {
+                    "name": "username",
+                    "type": "String",
+                    "constraint": "non-null"
+                },
+                {
+                    "name": "password",
+                    "type": "String",
+                    "constraint": "non-null"
+                },
+                {
+                    "name": "email",
+                    "type": "String",
+                    "constraint": "non-null"
+                },
+                {
+                    "name": "nickname",
+                    "type": "String",
+                    "constraint": "non-null"
+                },
+                {
+                    "name": "role",
+                    "type": "Role",
+                    "constraint": "non-null"
+                },
+                {
+                    "name": "isActivated",
+                    "type": "boolean",
+                    "constraint": "non-null, default = true"
+                },
+                {
+                    "name": "isDeleted",
+                    "type": "boolean",
+                    "constraint": "non-null, default = false"
+                }
+            ]
+        }
+    ],
+    "domainEvents": [
+        {
+            "name": "UserEvents.UserRegistered",
+            "description": "Register a new user account",
+            "attributes": [
+                {
+                    "name": "userId",
+                    "type": "String"
+                },
+                {
+                    "name": "username",
+                    "type": "String"
+                },
+                {
+                    "name": "password",
+                    "type": "String"
+                },
+                {
+                    "name": "email",
+                    "type": "String"
+                },
+                {
+                    "name": "nickname",
+                    "type": "String"
+                },
+                {
+                    "name": "role",
+                    "type": "Role"
+                },
+                {
+                    "name": "isActivated",
+                    "type": "Boolean"
+                },
+                {
+                    "name": "id",
+                    "type": "UUID"
+                },
+                {
+                    "name": "occurredOn",
+                    "type": "Instant"
+                },
+                {
+                    "name": "metadata",
+                    "type": "Map<String, String>"
+                }
+            ]
+        }
+    ],
+    "enums": [
+        {
+            "name": "Role",
+            "description": "使用者角色",
+            "values": [
+                "Manager",
+                "User"
+            ]
+        }
+    ],
+    "tests": [
+        {
+            "scenario": "Successfully create a valid user",
+            "given": [
+                "有效的使用者資料",
+                "userId = 'userId'",
+                "username = 'userName'",
+                "password = 'pwd123'",
+                "email = 'ezKanban@gmail.com'",
+                "nickname = 'ezKanban'",
+                "role = Role.Manager",
+                "isActivated = true"
+            ],
+            "when": [
+                "建立新的 User 物件"
+            ],
+            "then": [
+                "User id 為 'userId'",
+                "Username 為 'userName'",
+                "Email 為 'ezKanban@gmail.com'",
+                "Password 為 'pwd123'",
+                "Nickname 為 'ezKanban'",
+                "Role 為 Role.Manager",
+                "isActivated 為 true",
+                "isDeleted 為 false",
+                "產生 UserRegistered 領域事件"
+            ],
+            "testMethod": "create_a_valid_user"
+        },
+        {
+            "scenario": "Cannot create user with null userId",
+            "given": [
+                "userId = null",
+                "其他欄位皆為有效值"
+            ],
+            "when": [
+                "嘗試建立新的 User 物件"
+            ],
+            "then": [
+                "拋出 PreconditionException",
+                "例外訊息包含 'User id'",
+                "不產生 User 物件",
+                "不產生任何領域事件"
+            ],
+            "testMethod": "create_user_with_null_userId_should_throw_exception"
+        },
+        {
+            "scenario": "Cannot create user with null username",
+            "given": [
+                "username = null",
+                "其他欄位皆為有效值"
+            ],
+            "when": [
+                "嘗試建立新的 User 物件"
+            ],
+            "then": [
+                "拋出 PreconditionException",
+                "例外訊息包含 'Username'",
+                "不產生 User 物件",
+                "不產生任何領域事件"
+            ],
+            "testMethod": "create_user_with_null_username_should_throw_exception"
+        },
+        {
+            "scenario": "Cannot create user with null password",
+            "given": [
+                "password = null",
+                "其他欄位皆為有效值"
+            ],
+            "when": [
+                "嘗試建立新的 User 物件"
+            ],
+            "then": [
+                "拋出 PreconditionException",
+                "例外訊息包含 'Password'",
+                "不產生 User 物件",
+                "不產生任何領域事件"
+            ],
+            "testMethod": "create_user_with_null_password_should_throw_exception"
+        },
+        {
+            "scenario": "Cannot create user with null email",
+            "given": [
+                "email = null",
+                "其他欄位皆為有效值"
+            ],
+            "when": [
+                "嘗試建立新的 User 物件"
+            ],
+            "then": [
+                "拋出 PreconditionException",
+                "例外訊息包含 'Email'",
+                "不產生 User 物件",
+                "不產生任何領域事件"
+            ],
+            "testMethod": "create_user_with_null_email_should_throw_exception"
+        },
+        {
+            "scenario": "Cannot create user with null nickname",
+            "given": [
+                "nickname = null",
+                "其他欄位皆為有效值"
+            ],
+            "when": [
+                "嘗試建立新的 User 物件"
+            ],
+            "then": [
+                "拋出 PreconditionException",
+                "例外訊息包含 'Nickname'",
+                "不產生 User 物件",
+                "不產生任何領域事件"
+            ],
+            "testMethod": "create_user_with_null_nickname_should_throw_exception"
+        },
+        {
+            "scenario": "Cannot create user with null role",
+            "given": [
+                "role = null",
+                "其他欄位皆為有效值"
+            ],
+            "when": [
+                "嘗試建立新的 User 物件"
+            ],
+            "then": [
+                "拋出 PreconditionException",
+                "例外訊息包含 'Role'",
+                "不產生 User 物件",
+                "不產生任何領域事件"
+            ],
+            "testMethod": "create_user_with_null_role_should_throw_exception"
+        }
+    ]
+}

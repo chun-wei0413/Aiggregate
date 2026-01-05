@@ -1,0 +1,137 @@
+{
+    "command": "DeactivateUser",
+    "behavior": "Deactivate a user account",
+    "input": [
+        {
+            "name": "executorUserId",
+            "type": "String",
+            "note": "執行停用操作的使用者 ID"
+        }
+    ],
+    "aggregate": "User",
+    "aggregateId": "userId",
+    "method": "deactivate",
+    "domainEvent": "UserEvents.Unregistered",
+    "methodPreconditions": [
+        {
+            "rule": "Required fields validation",
+            "description": "executorUserId 必須通過 requireNotNull() 檢查",
+            "fields": [
+                "executorUserId"
+            ]
+        }
+    ],
+    "methodPostconditions": [
+        {
+            "rule": "User deactivated verification",
+            "description": "確認使用者已停用",
+            "validation": "isActivated() == false"
+        },
+        {
+            "rule": "Domain event verification",
+            "description": "確保 Unregistered 領域事件正確產生",
+            "validation": "最後一個領域事件必須是 Unregistered"
+        }
+    ],
+    "domainEvents": [
+        {
+            "name": "UserEvents.Unregistered",
+            "description": "User account deactivated",
+            "attributes": [
+                {
+                    "name": "executorUserId",
+                    "type": "String"
+                },
+                {
+                    "name": "userId",
+                    "type": "String"
+                },
+                {
+                    "name": "id",
+                    "type": "UUID"
+                },
+                {
+                    "name": "occurredOn",
+                    "type": "Instant"
+                },
+                {
+                    "name": "metadata",
+                    "type": "Map<String, String>"
+                }
+            ]
+        }
+    ],
+    "notes": [
+        "如果使用者已經停用，則直接返回不執行操作"
+    ],
+    "tests": [
+        {
+            "scenario": "Successfully deactivate an activated user",
+            "given": [
+                "一個已註冊的使用者",
+                "使用者目前為啟用狀態 (isActivated = true)"
+            ],
+            "when": [
+                "呼叫 deactivate('managerId')"
+            ],
+            "then": [
+                "使用者狀態變更為停用 (isActivated = false)",
+                "使用者仍然存在 (isDeleted = false)",
+                "產生一個 Unregistered 領域事件",
+                "Unregistered 事件包含 executorUserId 和 userId"
+            ],
+            "testMethod": "deactivate_a_user"
+        },
+        {
+            "scenario": "Deactivate already deactivated user does nothing",
+            "given": [
+                "一個已註冊的使用者",
+                "使用者已經是停用狀態 (isActivated = false)"
+            ],
+            "when": [
+                "呼叫 deactivate('managerId')"
+            ],
+            "then": [
+                "方法直接返回，不執行任何操作",
+                "使用者保持停用狀態 (isActivated = false)",
+                "不產生任何領域事件"
+            ],
+            "testMethod": "deactivate_already_deactivated_user_does_nothing",
+            "note": "這是一個冪等操作，重複停用不會產生副作用"
+        },
+        {
+            "scenario": "Cannot deactivate user with null executorUserId",
+            "given": [
+                "一個已註冊的使用者",
+                "使用者為啟用狀態"
+            ],
+            "when": [
+                "呼叫 deactivate(null)"
+            ],
+            "then": [
+                "拋出 PreconditionException",
+                "例外訊息包含 'Executor user id'",
+                "使用者保持啟用狀態",
+                "不產生任何領域事件"
+            ],
+            "testMethod": "deactivate_user_with_null_executorUserId_should_throw_exception"
+        },
+        {
+            "scenario": "Cannot deactivate deleted user",
+            "given": [
+                "一個已註冊的使用者",
+                "該使用者已被標記為刪除 (isDeleted = true)"
+            ],
+            "when": [
+                "呼叫 deactivate('managerId')"
+            ],
+            "then": [
+                "拋出 ClassInvariantViolationException",
+                "使用者狀態保持不變",
+                "不產生 Unregistered 事件"
+            ],
+            "testMethod": "deactivate_deleted_user_should_violate_invariant",
+            "note": "已刪除的使用者違反 aggregate invariant，任何變更操作都會失敗"
+        }
+    ]
+}

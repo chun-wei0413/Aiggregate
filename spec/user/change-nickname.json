@@ -1,0 +1,156 @@
+{
+    "command": "ChangeNickname",
+    "behavior": "Change user's nickname",
+    "input": [
+        {
+            "name": "newNickname",
+            "type": "String",
+            "note": "新的暱稱"
+        }
+    ],
+    "aggregate": "User",
+    "aggregateId": "userId",
+    "method": "changeNickname",
+    "domainEvent": "UserEvents.NicknameChanged",
+    "methodPreconditions": [
+        {
+            "rule": "Required fields validation",
+            "description": "newNickname 必須通過 requireNotNull() 檢查",
+            "fields": [
+                "newNickname"
+            ]
+        },
+        {
+            "rule": "Nickname not empty",
+            "description": "newNickname 不可為空字串",
+            "validation": "!newNickname.isEmpty()"
+        }
+    ],
+    "methodPostconditions": [
+        {
+            "rule": "Nickname changed verification",
+            "description": "確認 nickname 已變更為 newNickname",
+            "validation": "getNickname().equals(newNickname)"
+        },
+        {
+            "rule": "Domain event verification",
+            "description": "確保 NicknameChanged 領域事件正確產生",
+            "validation": "最後一個領域事件必須是 NicknameChanged"
+        }
+    ],
+    "domainEvents": [
+        {
+            "name": "UserEvents.NicknameChanged",
+            "description": "User's nickname changed",
+            "attributes": [
+                {
+                    "name": "userId",
+                    "type": "String"
+                },
+                {
+                    "name": "nickname",
+                    "type": "String"
+                },
+                {
+                    "name": "id",
+                    "type": "UUID"
+                },
+                {
+                    "name": "occurredOn",
+                    "type": "Instant"
+                },
+                {
+                    "name": "metadata",
+                    "type": "Map<String, String>"
+                }
+            ]
+        }
+    ],
+    "notes": [
+        "如果 newNickname 與目前 nickname 相同，則直接返回不執行變更"
+    ],
+    "tests": [
+        {
+            "scenario": "Successfully change user's nickname",
+            "given": [
+                "一個已註冊的使用者",
+                "使用者的暱稱為 'ezKanban'"
+            ],
+            "when": [
+                "呼叫 changeNickname('newNickname')"
+            ],
+            "then": [
+                "使用者的暱稱變更為 'newNickname'",
+                "產生一個 NicknameChanged 領域事件",
+                "NicknameChanged 事件包含 userId 和新的 nickname"
+            ],
+            "testMethod": "change_a_user_nickname"
+        },
+        {
+            "scenario": "Cannot change nickname to null",
+            "given": [
+                "一個已註冊的使用者"
+            ],
+            "when": [
+                "呼叫 changeNickname(null)"
+            ],
+            "then": [
+                "拋出 PreconditionException",
+                "例外訊息包含 'Nickname'",
+                "使用者的暱稱保持不變",
+                "不產生任何領域事件"
+            ],
+            "testMethod": "change_user_nickname_with_null_should_throw_exception"
+        },
+        {
+            "scenario": "Cannot change nickname to empty string",
+            "given": [
+                "一個已註冊的使用者"
+            ],
+            "when": [
+                "呼叫 changeNickname('')"
+            ],
+            "then": [
+                "拋出 PreconditionException",
+                "例外訊息包含 'Nickname is not empty'",
+                "使用者的暱稱保持不變",
+                "不產生任何領域事件"
+            ],
+            "testMethod": "change_user_nickname_with_empty_string_should_throw_exception"
+        },
+        {
+            "scenario": "Change nickname to the same value does nothing",
+            "given": [
+                "一個已註冊的使用者",
+                "使用者的暱稱為 'ezKanban'"
+            ],
+            "when": [
+                "呼叫 changeNickname('ezKanban')"
+            ],
+            "then": [
+                "方法直接返回，不執行任何操作",
+                "使用者的暱稱保持為 'ezKanban'",
+                "不產生任何領域事件"
+            ],
+            "testMethod": "change_nickname_to_same_value_does_nothing",
+            "note": "這是一個優化，避免產生無意義的領域事件"
+        },
+        {
+            "scenario": "Cannot change nickname for deleted user",
+            "given": [
+                "一個已註冊的使用者",
+                "該使用者已被標記為刪除 (isDeleted = true)"
+            ],
+            "when": [
+                "呼叫 changeNickname('newNickname')"
+            ],
+            "then": [
+                "拋出 ClassInvariantViolationException",
+                "使用者的暱稱保持不變",
+                "不產生 NicknameChanged 事件"
+            ],
+            "testMethod": "change_a_user_nickname_which_is_marked_as_deleted_violate_aggregate_invariant",
+            "note": "已刪除的使用者違反 aggregate invariant，任何變更操作都會失敗"
+        }
+    ]
+}

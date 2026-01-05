@@ -1,0 +1,134 @@
+{
+    "command": "DeleteUser",
+    "behavior": "Mark user as deleted",
+    "input": [
+        {
+            "name": "userId",
+            "type": "String",
+            "note": "要刪除的使用者 ID"
+        }
+    ],
+    "aggregate": "User",
+    "aggregateId": "userId",
+    "method": "markAsDeleted",
+    "domainEvent": "UserEvents.UserDeleted",
+    "methodPreconditions": [
+        {
+            "rule": "Required fields validation",
+            "description": "userId 必須通過 requireNotNull() 檢查",
+            "fields": [
+                "userId"
+            ]
+        },
+        {
+            "rule": "User not deleted",
+            "description": "使用者尚未被刪除",
+            "validation": "!isDeleted()"
+        }
+    ],
+    "methodPostconditions": [
+        {
+            "rule": "User deleted verification",
+            "description": "確認使用者已標記為刪除",
+            "validation": "isDeleted() == true"
+        },
+        {
+            "rule": "Domain event verification",
+            "description": "確保 UserDeleted 領域事件正確產生",
+            "validation": "最後一個領域事件必須是 UserDeleted"
+        }
+    ],
+    "domainEvents": [
+        {
+            "name": "UserEvents.UserDeleted",
+            "description": "User marked as deleted",
+            "attributes": [
+                {
+                    "name": "userId",
+                    "type": "String"
+                },
+                {
+                    "name": "id",
+                    "type": "UUID"
+                },
+                {
+                    "name": "occurredOn",
+                    "type": "Instant"
+                },
+                {
+                    "name": "metadata",
+                    "type": "Map<String, String>"
+                }
+            ]
+        }
+    ],
+    "tests": [
+        {
+            "scenario": "Successfully mark user as deleted",
+            "given": [
+                "一個已註冊的使用者",
+                "使用者為啟用狀態 (isActivated = true)",
+                "使用者尚未被刪除 (isDeleted = false)"
+            ],
+            "when": [
+                "呼叫 markAsDeleted('userId')"
+            ],
+            "then": [
+                "使用者被標記為已刪除 (isDeleted = true)",
+                "使用者的啟用狀態保持不變 (isActivated = true)",
+                "產生一個 UserDeleted 領域事件",
+                "UserDeleted 事件包含 userId"
+            ],
+            "testMethod": "mark_a_user_as_deleted"
+        },
+        {
+            "scenario": "Cannot delete user with null userId",
+            "given": [
+                "一個已註冊的使用者"
+            ],
+            "when": [
+                "呼叫 markAsDeleted(null)"
+            ],
+            "then": [
+                "拋出 PreconditionException",
+                "例外訊息包含 'User id'",
+                "使用者保持未刪除狀態 (isDeleted = false)",
+                "不產生任何領域事件"
+            ],
+            "testMethod": "delete_user_with_null_userId_should_throw_exception"
+        },
+        {
+            "scenario": "Cannot delete already deleted user",
+            "given": [
+                "一個已註冊的使用者",
+                "該使用者已被標記為刪除 (isDeleted = true)"
+            ],
+            "when": [
+                "呼叫 markAsDeleted('userId')"
+            ],
+            "then": [
+                "拋出 PreconditionException",
+                "例外訊息包含 'User is not deleted'",
+                "不產生任何領域事件"
+            ],
+            "testMethod": "delete_already_deleted_user_should_throw_exception",
+            "note": "刪除操作不是冪等的，重複刪除會拋出例外"
+        },
+        {
+            "scenario": "Deleted user can still be activated status",
+            "given": [
+                "一個已註冊的使用者",
+                "使用者為啟用狀態 (isActivated = true)"
+            ],
+            "when": [
+                "呼叫 markAsDeleted('userId')"
+            ],
+            "then": [
+                "使用者被標記為已刪除 (isDeleted = true)",
+                "使用者仍保持啟用狀態 (isActivated = true)"
+            ],
+            "testMethod": "mark_a_user_as_deleted",
+            "note": "刪除和啟用是獨立的狀態，刪除不會自動停用使用者"
+        }
+    ]
+}
