@@ -4,6 +4,28 @@
 
 ---
 
+## ⚠️ 重要：MCP Server 使用限制
+
+**禁止使用 `learn_knowledge` API**
+
+- ❌ **絕對不要使用** `mcp__memory__learn_knowledge` 工具
+- ❌ **不要寫入任何資料**到 Memory MCP Server
+- ✅ **只能使用** `mcp__memory__search_knowledge` 工具進行查詢
+- ✅ **只能讀取**已存在的設計指南和最佳實踐
+
+**原因**：
+- Memory MCP Server 僅作為**唯讀知識庫**
+- 所有設計指南已預先建立完成
+- 新增資料可能污染知識庫或造成混淆
+
+**違規處理**：
+如果不小心呼叫了 `learn_knowledge`，請立即：
+1. 停止操作
+2. 通知使用者
+3. 不要繼續寫入任何資料
+
+---
+
 ## 專案概述
 
 **Aggregate Design 是一個 AI-Assisted Coding 專案**，透過 MCP (Model Context Protocol) Server 取得設計指南和最佳實踐，協助開發者實作符合 DDD 原則的 Aggregate。
